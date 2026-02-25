@@ -8,6 +8,7 @@ import PlanoAccao from './pages/PlanoAccao'
 import Projectos from './pages/Projectos'
 import Fornecedores from './pages/Fornecedores'
 import AnaliseFinanceira from './pages/AnaliseFinanceira'
+import Avaliacao from './pages/Avaliacao'
 
 export default function App() {
   return (
@@ -25,6 +26,7 @@ export default function App() {
         <Route path="/plano-accao" element={<PlanoAccao />} />
         <Route path="/projectos" element={<Projectos />} />
         <Route path="/fornecedores" element={<Fornecedores />} />
+        <Route path="/avaliacao" element={<Avaliacao />} />
         <Route path="/analise-financeira" element={<AnaliseFinanceira />} />
       </Route>
     </Routes>
