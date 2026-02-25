@@ -1,6 +1,5 @@
 const express = require('express');
 const cors = require('cors');
-const path = require('path');
 
 const authRoutes = require('./routes/auth');
 const orcamentoRoutes = require('./routes/orcamento');
@@ -11,7 +10,6 @@ const dashboardRoutes = require('./routes/dashboard');
 const analiseFinanceiraRoutes = require('./routes/analiseFinanceira');
 
 const app = express();
-const PORT = process.env.PORT || 3001;
 
 // Middleware
 app.use(cors());
@@ -31,6 +29,12 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'SIPOG CGC API running' });
 });
 
-app.listen(PORT, () => {
-  console.log(`SIPOG CGC Server running on http://localhost:${PORT}`);
-});
+// Only listen when running locally (not on Vercel)
+if (!process.env.VERCEL) {
+  const PORT = process.env.PORT || 3001;
+  app.listen(PORT, () => {
+    console.log(`SIPOG CGC Server running on http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;

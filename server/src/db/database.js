@@ -1,7 +1,11 @@
 const Database = require('better-sqlite3');
 const path = require('path');
+const bcrypt = require('bcryptjs');
 
-const dbPath = path.join(__dirname, '..', '..', 'sipog.db');
+// On Vercel, use /tmp (ephemeral). Locally, use project directory.
+const isVercel = process.env.VERCEL === '1';
+const dbPath = isVercel ? '/tmp/sipog.db' : path.join(__dirname, '..', '..', 'sipog.db');
+
 const db = new Database(dbPath);
 
 // Enable WAL mode for better performance
@@ -120,5 +124,59 @@ db.exec(`
     FOREIGN KEY (avaliador_id) REFERENCES users(id)
   );
 `);
+
+// Auto-seed: if no users exist, seed the database
+const userCount = db.prepare('SELECT COUNT(*) as c FROM users').get();
+if (userCount.c === 0) {
+  // Seed departamentos
+  const departamentos = [
+    { nome: 'Administração', sigla: 'ADM' },
+    { nome: 'Planeamento e Orçamento', sigla: 'DPO' },
+    { nome: 'Finanças', sigla: 'DFI' },
+    { nome: 'Recursos Humanos', sigla: 'DRH' },
+    { nome: 'QHSE', sigla: 'QHSE' },
+    { nome: 'Operações', sigla: 'DOP' },
+    { nome: 'Comercial', sigla: 'DCO' },
+    { nome: 'Logística', sigla: 'DLO' },
+    { nome: 'Tecnologias de Informação', sigla: 'DTI' },
+  ];
+
+  const insertDept = db.prepare(
+    'INSERT OR IGNORE INTO departamentos (nome, sigla) VALUES (?, ?)'
+  );
+  for (const d of departamentos) {
+    insertDept.run(d.nome, d.sigla);
+  }
+
+  // Seed users
+  const users = [
+    { nome: 'Administrador', email: 'admin@cgc.ao', password: 'admin123', role: 'admin', dept: 1 },
+    { nome: 'Director de Planeamento', email: 'director@cgc.ao', password: 'director123', role: 'director', dept: 2 },
+    { nome: 'Colaborador Finanças', email: 'colab@cgc.ao', password: 'colab123', role: 'colaborador', dept: 3 },
+  ];
+
+  const insertUser = db.prepare(
+    'INSERT INTO users (nome, email, password_hash, role, departamento_id) VALUES (?, ?, ?, ?, ?)'
+  );
+  for (const u of users) {
+    insertUser.run(u.nome, u.email, bcrypt.hashSync(u.password, 10), u.role, u.dept);
+  }
+
+  // Seed fornecedores
+  const fornecedores = [
+    { nome: 'TechSupply Lda', direccao: 'DTI', servico_produto: 'Equipamento Informático', telefone: '+244 923 000 001', email: 'info@techsupply.ao' },
+    { nome: 'CleanPro SA', direccao: 'DOP', servico_produto: 'Serviços de Limpeza', telefone: '+244 923 000 002', email: 'geral@cleanpro.ao' },
+    { nome: 'SafeGuard Lda', direccao: 'QHSE', servico_produto: 'EPIs e Segurança', telefone: '+244 923 000 003', email: 'vendas@safeguard.ao' },
+  ];
+
+  const insertForn = db.prepare(
+    'INSERT INTO fornecedores (nome, direccao, servico_produto, telefone, email) VALUES (?, ?, ?, ?, ?)'
+  );
+  for (const f of fornecedores) {
+    insertForn.run(f.nome, f.direccao, f.servico_produto, f.telefone, f.email);
+  }
+
+  console.log('Database auto-seeded successfully');
+}
 
 module.exports = db;
